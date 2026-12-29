@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AnonTalk — Send Anonymous Message</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 440px; margin: 48px auto; padding: 0 20px; text-align: center; }
+    .btn { display: block; padding: 14px 18px; margin: 12px 0; border-radius: 10px; text-decoration: none; font-weight: 600; }
+    .primary { background: #111827; color: #fff; }
+    .secondary { border: 1px solid #d1d5db; color: #111827; }
+    .status { font-size: 0.9rem; color: #4b5563; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>AnonTalk</h1>
+  <p>Someone shared a link so you can send an anonymous message.</p>
+
+  <a id="downloadBtn" class="btn primary" href="#">Download AnonTalk (APK)</a>
+  <a id="openAppBtn" class="btn secondary" href="#">Already have AnonTalk? Open App</a>
+
+  <p id="status" class="status">Preparing your link...</p>
+
+  <script>
+    const SUPABASE_URL = "https://hxtaosrrtkirqkzqefpa.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_OSwoUsiphmKfOxGm7zLmmg_d9Mz2niP";
+    const APK_URL = "https://hxtaosrrtkirqkzqefpa.supabase.co/storage/v1/object/public/downloads/AnonTalk.apk";
+
+    const params = new URLSearchParams(window.location.search);
+    const token = (params.get("u") || "").trim();
+
+    document.getElementById("downloadBtn").href = APK_URL;
+    document.getElementById("openAppBtn").href = token
+      ? `anontalk://send?u=${encodeURIComponent(token)}`
+      : "anontalk://send";
+
+    async function logPendingLink() {
+      const statusEl = document.getElementById("status");
+      if (!token) {
+        statusEl.textContent = "Missing referral token (?u=...). You can still download the APK.";
+        return;
+      }
+
+      try {
+        const ipRes = await fetch("https://api.ipify.org?format=json");
+        const ipData = await ipRes.json();
+        const ip = ipData.ip || "unknown";
+
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/pending_deep_links`, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({ link_token: token, ip_address: ip })
+        });
+
+        statusEl.textContent = res.ok
+          ? "Link saved. Download AnonTalk or tap Open App."
+          : `Could not save link (${res.status}). You can still download the APK.`;
+      } catch (err) {
+        statusEl.textContent = "Network check failed. You can still download the APK.";
+      }
+    }
+
+    logPendingLink();
+  </script>
+</body>
+</html>
